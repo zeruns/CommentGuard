@@ -357,26 +357,59 @@
     button(view, TEXT.cancel, !allowRetry, function () { cancel(retry); });
   }
 
-  /** 第三方组件不可用时：有备用方式就自动换过去 */
+  /**
+   * 第三方组件不可用时：有备用方式就自动换过去。
+   * 已经在用备用方式时不能再切——否则服务端其实没有备用方式时，会在同一个组件上来回打转。
+   */
   function sdkFailed(job) {
     if (job.done) {
       return;
     }
     var form = job.form;
     var submitter = job.submitter;
+    var usedFallback = job.usedFallback;
     cancel(job);
-    if (cfg.fallback) {
+    if (cfg.fallback && !usedFallback) {
       start(form, submitter, true, TEXT.fallbackNotice);
       return;
     }
     var next = new Job(form, submitter);
+    next.usedFallback = usedFallback;
     showError(next, TEXT.sdkFail, true);
+  }
+
+  // 同一张表单最近 15 秒内的取题次数：万一哪里还在来回切换，到了次数就停下来提示，
+  // 绝不能让页面一直转圈、访客什么都点不了。
+  var startLog = [];
+
+  function tooManyStarts(form) {
+    var now = Date.now();
+    var recent = [];
+    var i;
+    for (i = 0; i < startLog.length; i++) {
+      if (now - startLog[i].at < 15000) {
+        recent.push(startLog[i]);
+      }
+    }
+    startLog = recent;
+    var count = 0;
+    for (i = 0; i < recent.length; i++) {
+      if (recent[i].form === form) {
+        count++;
+      }
+    }
+    return count >= 5;
   }
 
   function start(form, submitter, useFallback, notice) {
     if (busyForm === form) {
       return;
     }
+    if (tooManyStarts(form)) {
+      showError(new Job(form, submitter), TEXT.serverFail, false);
+      return;
+    }
+    startLog.push({ form: form, at: Date.now() });
     var job = new Job(form, submitter);
     job.usedFallback = !!useFallback;
     job.notice = notice || '';
@@ -408,6 +441,15 @@
       }
       if (json.skip) {
         pass(job, '');
+        return;
+      }
+      // 页面可能是改设置之前缓存的：有没有备用方式，以服务端当前的设置为准
+      if (typeof json.fallback !== 'undefined') {
+        cfg.fallback = json.fallback || '';
+      }
+      if (useFallback && !cfg.fallback) {
+        // 本来想改用备用方式，但服务端已经没有备用方式了：直接提示，不再重复取题
+        showError(job, TEXT.sdkFail, true);
         return;
       }
       if (!json.ok) {
@@ -442,7 +484,7 @@
     stop.onclick = function () { cancel(job); };
     row.appendChild(stop);
     view.body.appendChild(row);
-    if (cfg.fallback) {
+    if (cfg.fallback && !job.usedFallback) {
       var alt = make('button', 'cg-link', TEXT.useFallback);
       alt.type = 'button';
       alt.onclick = function () {
@@ -456,6 +498,11 @@
 
   function run(job, plan, status) {
     var provider = plan.provider;
+    if (job.usedFallback && provider !== 'pow' && provider !== 'math') {
+      // 要的是备用方式，服务端却还是给了第三方组件：说明现在没有可用的备用方式，别再切了
+      showError(job, TEXT.sdkFail, true);
+      return;
+    }
     if (provider === 'pow') {
       runPow(job, plan.challenge, status);
     } else if (provider === 'math') {

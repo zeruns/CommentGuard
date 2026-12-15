@@ -76,6 +76,8 @@ class CommentGuard_Action extends Typecho_Widget implements Widget_Interface_Do
         $prefer = (string)$this->request->get('prefer', '');
         $name = ($prefer === 'fallback' && $this->cfg['fallback'] !== '')
             ? $this->cfg['fallback'] : $this->cfg['provider'];
+        // 把“当前有没有备用方式”告诉前端：访客手里的页面可能是改设置之前缓存的
+        $extra = ['fallback' => (string)$this->cfg['fallback']];
 
         try {
             switch ($name) {
@@ -83,7 +85,7 @@ class CommentGuard_Action extends Typecho_Widget implements Widget_Interface_Do
                     $this->json([
                         'ok' => true, 'provider' => 'pow',
                         'challenge' => CommentGuard_Provider_Pow::issue($this->cfg, CommentGuard_Config::key('pow'))
-                    ]);
+                    ] + $extra);
                     break;
 
                 case 'math':
@@ -99,28 +101,28 @@ class CommentGuard_Action extends Typecho_Widget implements Widget_Interface_Do
                             'image' => $base . (strpos($base, '?') === false ? '?' : '&') . 'do=image&id=' . $issued['id'],
                             'expires' => time() + CommentGuard_Provider_Math::TTL
                         ]
-                    ]);
+                    ] + $extra);
                     break;
 
                 case 'aliyun':
                     if (!CommentGuard_Config::hasKeys($this->cfg, 'aliyun')) {
                         $this->issueFailed('config_error', 'aliyun');
                     }
-                    $this->json(['ok' => true, 'provider' => 'aliyun']);
+                    $this->json(['ok' => true, 'provider' => 'aliyun'] + $extra);
                     break;
 
                 case 'tencent':
                     if (!CommentGuard_Config::hasKeys($this->cfg, 'tencent')) {
                         $this->issueFailed('config_error', 'tencent');
                     }
-                    $this->json(['ok' => true, 'provider' => 'tencent']);
+                    $this->json(['ok' => true, 'provider' => 'tencent'] + $extra);
                     break;
 
                 case 'turnstile':
                     if (!CommentGuard_Config::hasKeys($this->cfg, 'turnstile')) {
                         $this->issueFailed('config_error', 'turnstile');
                     }
-                    $this->json(['ok' => true, 'provider' => 'turnstile']);
+                    $this->json(['ok' => true, 'provider' => 'turnstile'] + $extra);
                     break;
             }
         } catch (Throwable $e) {

@@ -1,6 +1,6 @@
 # CommentGuard - Typecho 评论防垃圾插件（人机验证）
 
-访客发表评论前先完成一次人机验证，通过才放行的 Typecho 插件。内置两种零依赖的自建验证，也支持阿里云验证码、腾讯云验证码和 Cloudflare Turnstile，后台随时切换。
+访客发表评论前先完成一次人机验证，通过才放行的 Typecho 插件。内置两种零依赖的自建验证，也支持[阿里云](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf)验证码、[腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535)验证码和 Cloudflare Turnstile，后台随时切换。
 
 五种验证方式后台可切换 · 没带验证凭证的评论直接拒绝 · 零第三方依赖 · 主方式失效时备用方式自动顶上
 
@@ -30,7 +30,7 @@ Typecho 的评论入口默认没有任何人机验证，垃圾评论只能靠事
 | 自建 · 算术图片 | Cloudflare Turnstile |
 | --- | --- |
 | ![算术图片验证](screenshots/math.png) | ![Turnstile](screenshots/turnstile.png) |
-| **阿里云验证码 2.0** | **腾讯云验证码** |
+| **[阿里云](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf)验证码 2.0** | **[腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535)验证码** |
 | ![阿里云验证码](screenshots/aliyun.png) | ![腾讯云验证码](screenshots/tencent.png) |
 
 工作量证明是“无感”的：访客只会看到一条“正在验证”的提示，桌面浏览器一般 1 秒内完成。
@@ -43,8 +43,8 @@ Typecho 的评论入口默认没有任何人机验证，垃圾评论只能靠事
 | --- | --- | --- | --- |
 | 自建 · 工作量证明 | 无感，等一下即可 | 不需要 | 浏览器算一道 SHA-256 的题，服务端一次哈希就能核对 |
 | 自建 · 算术图片 | 填一道加减算式的结果 | PHP 的 GD 扩展 | 每题 5 分钟有效、最多答 3 次、同一 IP 限次 |
-| 阿里云验证码 2.0 | 滑块或无痕 | SceneId、prefix、RAM 子账号 AccessKey | 官方按量计费 |
-| 腾讯云验证码 | 滑块或点选 | CaptchaAppId、AppSecretKey、SecretId/SecretKey | 需要有套餐包 |
+| [阿里云](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf)验证码 2.0 | 滑块或无痕 | SceneId、prefix、RAM 子账号 AccessKey | 官方按量计费 |
+| [腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535)验证码 | 滑块或点选 | CaptchaAppId、AppSecretKey、SecretId/SecretKey | 需要有套餐包 |
 | Cloudflare Turnstile | 勾选或无感 | Site Key、Secret Key | 官方说明免费版不包含中国大陆境内使用 |
 
 默认使用**自建工作量证明**；没带验证凭证的评论默认**直接拒绝**。
@@ -110,11 +110,15 @@ Typecho 的评论入口默认没有任何人机验证，垃圾评论只能靠事
 
 | 方式 | 需要填写 | 获取位置 |
 | --- | --- | --- |
-| 阿里云验证码 2.0 | Scene ID、prefix、AccessKeyId、AccessKey Secret | 验证码控制台 → 场景（SceneId 和接入脚本地址里的 prefix）；RAM 子账号的 AccessKey，需要给这个用户授予验证码服务权限（系统策略 `AliyunYundunAFSFullAccess`） |
-| 腾讯云验证码 | CaptchaAppId、AppSecretKey、SecretId、SecretKey | 验证码控制台 → 验证码应用（应用 ID 和密钥）；调用云 API 用的一对 SecretId / SecretKey，建议用子账号 |
+| [阿里云](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf)验证码 2.0 | Scene ID、prefix、AccessKeyId、AccessKey Secret | 验证码控制台 → 场景（SceneId 和接入脚本地址里的 prefix）；RAM 子账号的 AccessKey，需要给这个用户授予验证码服务权限（系统策略 `AliyunYundunAFSFullAccess`） |
+| [腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535)验证码 | CaptchaAppId、AppSecretKey、SecretId、SecretKey | 验证码控制台 → 验证码应用（应用 ID 和密钥）；调用云 API 用的一对 SecretId / SecretKey，建议用子账号 |
 | Cloudflare Turnstile | Site Key、Secret Key | Cloudflare 控制台 → Turnstile → 添加站点 |
 
-- **腾讯云验证码按套餐包计费**：新用户可以在控制台领免费体验包，过期后需要购买。没有可用套餐时接口会报“无有效套餐包/账户已欠费”，此时验证不会真正生效
+[阿里云](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf)验证码产品开通地址：[https://www.aliyun.com/product/security/captcha?userCode=jdjc69nf](https://www.aliyun.com/product/security/captcha?userCode=jdjc69nf)
+
+[腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535)验证码产品开通地址：[https://cloud.tencent.com/act/cps/redirect?redirect=10717&cps_key=69aab81d20a9e10e5ad56107d5303535](https://cloud.tencent.com/act/cps/redirect?redirect=10717&cps_key=69aab81d20a9e10e5ad56107d5303535)
+
+- **[腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535)验证码按套餐包计费**：新用户可以在控制台领免费体验包，过期后需要购买。没有可用套餐时接口会报“无有效套餐包/账户已欠费”，此时验证不会真正生效
 - 云账号建议用**只有验证码权限的子账号**密钥，不要用主账号
 
 填完到 **管理 → 评论防护 → 第三方密钥自检** 点“测试”：它会用**无效凭证**真的调一次接口，对方把无效凭证判为不通过，就说明密钥和签名是对的，这一步不产生验证费用。
@@ -127,7 +131,7 @@ Typecho 的评论入口默认没有任何人机验证，垃圾评论只能靠事
 4. 凭证核对规则：
    - 工作量证明：题目由插件密钥签名，服务端重算一次哈希即可；用过的题目记在 `cg_used` 表里，不能重复使用
    - 算术题：算式由题目编号和插件密钥确定，数据库里只存答案的 HMAC；题目过期、答错 3 次或被用过都不能再用
-   - 第三方验证码：把票据交给对应平台的服务端接口核对（阿里云 `VerifyIntelligentCaptcha`、腾讯云 `DescribeCaptchaResult`、Cloudflare `siteverify`）
+   - 第三方验证码：把票据交给对应平台的服务端接口核对（[阿里云](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) `VerifyIntelligentCaptcha`、[腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) `DescribeCaptchaResult`、Cloudflare `siteverify`）
 5. 记录结果到 `cg_log`，按设置决定放行、拒绝还是转待审核
 
 只拦截评论表单提交，不影响后台回复、导入评论等其它入口。
@@ -150,9 +154,10 @@ Typecho 的评论入口默认没有任何人机验证，垃圾评论只能靠事
 | 现象 | 处理 |
 | --- | --- |
 | 访客说评论发不出去 | 管理 → 评论防护 看最近记录的原因；确认所选验证方式要的密钥填全了；临时把运行模式改成“只记录”可以立刻恢复评论 |
+| 点发表评论后页面一直转圈、什么都点不了 | 1.0.2 及更早版本：在后台去掉备用方式之后，访客手里改设置之前缓存的页面会反复切换验证。升级到 1.0.3 并清一次整页缓存 |
 | 刚启用、停用或改过设置后，访客提交被拒 | 站点整页缓存里还是旧页面（没有验证脚本）。清整页缓存：宝塔“网站加速”要重启 nginx 才会清（reload 不清），TpCache 清 memcached，CDN 在控制台刷新；访客 Ctrl+F5 |
-| 点发表评论后提示“验证组件暂时不可用，已改用备用验证” | 主方式的组件没加载出来，或者它自己报了错（腾讯云没有套餐包、网络不通、AppId 或域名不匹配等）。到 管理 → 评论防护 的“第三方密钥自检”点“测试”，按提示处理 |
-| 后台自检失败 | 按提示处理：腾讯云“没有套餐包”去控制台领体验包或购买；阿里云“没有权限”给 RAM 用户加 `AliyunYundunAFSFullAccess`；Turnstile 国内服务器可能连不上，稍后重试 |
+| 点发表评论后提示“验证组件暂时不可用，已改用备用验证” | 主方式的组件没加载出来，或者它自己报了错（[腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535)没有套餐包、网络不通、AppId 或域名不匹配等）。到 管理 → 评论防护 的“第三方密钥自检”点“测试”，按提示处理 |
+| 后台自检失败 | 按提示处理：[腾讯云](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535)“没有套餐包”去控制台领体验包或购买；[阿里云](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf)“没有权限”给 RAM 用户加 `AliyunYundunAFSFullAccess`；Turnstile 国内服务器可能连不上，稍后重试 |
 | 用 Turnstile，部分访客直接进了备用验证 | 国内网络到 Cloudflare 不稳定，这是预期行为；受众主要在国内建议换自建或国内验证码 |
 | 算术图片是方块 | PHP 没有 GD 或字体文件不可读；换成工作量证明，或者安装 GD / FreeType |
 | 手机验证很慢 | 把工作量证明难度调成“低”，或者改用算术图片 |

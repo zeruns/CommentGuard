@@ -1,6 +1,6 @@
 # CommentGuard - Anti-Spam Plugin for Typecho (Human Verification)
 
-A Typecho plugin that asks visitors to pass a human check before their comment is accepted. It ships with two zero-dependency built-in methods and also supports Aliyun Captcha, Tencent Cloud Captcha and Cloudflare Turnstile, switchable from the admin panel at any time.
+A Typecho plugin that asks visitors to pass a human check before their comment is accepted. It ships with two zero-dependency built-in methods and also supports [Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) Captcha, [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha and Cloudflare Turnstile, switchable from the admin panel at any time.
 
 Five verification methods, switchable in the admin panel · Comments without a verification token are rejected · No third-party PHP dependencies · Automatic fallback when the primary method fails
 
@@ -30,7 +30,7 @@ By default Typecho's comment endpoint has no human verification at all, so spam 
 | Built-in · Arithmetic image | Cloudflare Turnstile |
 | --- | --- |
 | ![Arithmetic captcha](screenshots/math.png) | ![Turnstile](screenshots/turnstile.png) |
-| **Aliyun Captcha 2.0** | **Tencent Cloud Captcha** |
+| **[Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) Captcha 2.0** | **[Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha** |
 | ![Aliyun Captcha](screenshots/aliyun.png) | ![Tencent Cloud Captcha](screenshots/tencent.png) |
 
 Proof of work is invisible: the visitor only sees a short "Verifying…" toast, usually gone within a second on a desktop browser.
@@ -43,8 +43,8 @@ Proof of work is invisible: the visitor only sees a short "Verifying…" toast, 
 | --- | --- | --- | --- |
 | Built-in · Proof of work | Nothing (invisible) | Nothing | The browser solves a SHA-256 puzzle; the server verifies it with a single hash |
 | Built-in · Arithmetic image | Type the result of a simple sum | PHP GD extension | Each puzzle is valid for 5 minutes, at most 3 attempts, rate-limited per IP |
-| Aliyun Captcha 2.0 | Slider or invisible | SceneId, prefix, a RAM user's AccessKey | Pay-as-you-go |
-| Tencent Cloud Captcha | Slider or icon selection | CaptchaAppId, AppSecretKey, SecretId/SecretKey | Requires a package |
+| [Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) Captcha 2.0 | Slider or invisible | SceneId, prefix, a RAM user's AccessKey | Pay-as-you-go |
+| [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha | Slider or icon selection | CaptchaAppId, AppSecretKey, SecretId/SecretKey | Requires a package |
 | Cloudflare Turnstile | Checkbox or invisible | Site Key, Secret Key | The free tier does not cover mainland China |
 
 The default is **built-in proof of work**, and comments **without a token are rejected** by default.
@@ -110,11 +110,15 @@ Copy the new version over `usr/plugins/CommentGuard` (do not delete the old dire
 
 | Method | Fields | Where |
 | --- | --- | --- |
-| Aliyun Captcha 2.0 | Scene ID, prefix, AccessKeyId, AccessKey Secret | Captcha console → scenario (SceneId, and the prefix inside the script URL); the AccessKey of a RAM user that has been granted captcha permissions (system policy `AliyunYundunAFSFullAccess`) |
-| Tencent Cloud Captcha | CaptchaAppId, AppSecretKey, SecretId, SecretKey | Captcha console → captcha app (app ID and key); a SecretId / SecretKey pair for calling the cloud API, preferably a sub-account |
+| [Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) Captcha 2.0 | Scene ID, prefix, AccessKeyId, AccessKey Secret | Captcha console → scenario (SceneId, and the prefix inside the script URL); the AccessKey of a RAM user that has been granted captcha permissions (system policy `AliyunYundunAFSFullAccess`) |
+| [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha | CaptchaAppId, AppSecretKey, SecretId, SecretKey | Captcha console → captcha app (app ID and key); a SecretId / SecretKey pair for calling the cloud API, preferably a sub-account |
 | Cloudflare Turnstile | Site Key, Secret Key | Cloudflare dashboard → Turnstile → add site |
 
-- **Tencent Cloud Captcha is billed by packages**: new users can claim a free trial package in the console and need to buy one afterwards. Without a valid package the API reports "no valid package / account in arrears" and verification does not actually take effect
+[Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) Captcha sign-up: [https://www.aliyun.com/product/security/captcha?userCode=jdjc69nf](https://www.aliyun.com/product/security/captcha?userCode=jdjc69nf)
+
+[Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha sign-up: [https://cloud.tencent.com/act/cps/redirect?redirect=10717&cps_key=69aab81d20a9e10e5ad56107d5303535](https://cloud.tencent.com/act/cps/redirect?redirect=10717&cps_key=69aab81d20a9e10e5ad56107d5303535)
+
+- **[Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha is billed by packages**: new users can claim a free trial package in the console and need to buy one afterwards. Without a valid package the API reports "no valid package / account in arrears" and verification does not actually take effect
 - Use keys from a **sub-account limited to captcha permissions**, never the root account
 
 After entering the keys, click "Test" under **Manage → Comment Protection → key self-test**: it calls the real API once with an **invalid token**. If the provider rejects the invalid token, the keys and the signature are correct, and this step costs nothing.
@@ -127,7 +131,7 @@ After entering the keys, click "Test" under **Manage → Comment Protection → 
 4. Token verification:
    - Proof of work: puzzles are signed with the plugin secret and verified with one hash; used puzzles are recorded in `cg_used` and cannot be reused
    - Arithmetic: the expression is derived from the puzzle id and the plugin secret, and only an HMAC of the answer is stored; expired puzzles, 3 wrong attempts or a used puzzle are all rejected
-   - Third-party captchas: the ticket is verified with the provider's server API (Aliyun `VerifyIntelligentCaptcha`, Tencent Cloud `DescribeCaptchaResult`, Cloudflare `siteverify`)
+   - Third-party captchas: the ticket is verified with the provider's server API ([Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) `VerifyIntelligentCaptcha`, [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) `DescribeCaptchaResult`, Cloudflare `siteverify`)
 5. The outcome is written to `cg_log`, and the comment is accepted, rejected or marked as pending according to the settings
 
 Only the public comment form is affected; admin replies, imports and other entry points are untouched.
@@ -150,9 +154,10 @@ Only the public comment form is affected; admin replies, imports and other entry
 | Symptom | What to do |
 | --- | --- |
 | Visitors say they cannot post comments | Check the recent entries under Manage → Comment Protection; make sure the keys for the selected method are complete; switching to "log only" mode restores commenting immediately |
+| The page keeps spinning after clicking Submit and nothing can be clicked | Version 1.0.2 and earlier: after the fallback method was removed in the admin panel, a page cached before that change kept switching verification over and over. Upgrade to 1.0.3 and purge the full-page cache |
 | Comments rejected right after activating, deactivating or changing settings | The full-page cache still serves the old page (without the script). Purge it: with BT panel "Site Acceleration" you must restart nginx (reload is not enough); clear memcached for TpCache; refresh the CDN in its console; visitors press Ctrl+F5 |
-| "The verification component is unavailable, switching to the fallback method" | The primary widget failed to load or reported an error (no Tencent package, network blocked, app ID or domain mismatch, …). Click "Test" under Manage → Comment Protection and follow the hint |
-| Key self-test fails | Follow the hint: Tencent "no package" → claim the trial or buy one; Aliyun "no permission" → grant `AliyunYundunAFSFullAccess` to the RAM user; Turnstile may be unreachable from servers in mainland China, retry later |
+| "The verification component is unavailable, switching to the fallback method" | The primary widget failed to load or reported an error (no [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) package, network blocked, app ID or domain mismatch, …). Click "Test" under Manage → Comment Protection and follow the hint |
+| Key self-test fails | Follow the hint: [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) "no package" → claim the trial or buy one; [Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) "no permission" → grant `AliyunYundunAFSFullAccess` to the RAM user; Turnstile may be unreachable from servers in mainland China, retry later |
 | With Turnstile some visitors land in the fallback method | Mainland China routes to Cloudflare are unreliable; this is expected. If your audience is mainly in China, use a built-in or domestic method |
 | Arithmetic image shows boxes | PHP has no GD or the font file is unreadable; switch to proof of work, or install GD / FreeType |
 | Verification is slow on phones | Lower the proof-of-work difficulty to "Low", or use the arithmetic image |
