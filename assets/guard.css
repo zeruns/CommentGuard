@@ -1,0 +1,373 @@
+/*!
+ * CommentGuard 前台样式。所有规则都挂在 #cg-root 下，蜜罐输入框除外。
+ */
+
+/* 蜜罐：对人隐藏（不能用 display:none，部分机器人会跳过不可见的字段） */
+.cg-hp {
+  position: absolute !important;
+  left: -10000px !important;
+  top: -10000px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* 给第三方验证码用的触发按钮和容器：需要真实存在于页面里，但不让人看到 */
+.cg-offscreen {
+  position: fixed !important;
+  left: -10000px !important;
+  top: -10000px !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+}
+
+.cg-root {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2147482000;
+  pointer-events: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1f2329;
+  text-align: left;
+  -webkit-text-size-adjust: 100%;
+}
+
+.cg-mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  margin: 0;
+  background: rgba(15, 18, 25, 0.45);
+  pointer-events: auto;
+  box-sizing: border-box;
+  animation: cg-fade-in 0.15s ease-out;
+}
+
+.cg-mask-toast {
+  top: auto;
+  bottom: 28px;
+  height: auto;
+  padding: 0;
+  background: none;
+  align-items: flex-end;
+}
+
+.cg-box {
+  width: 320px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  box-sizing: border-box;
+  animation: cg-pop-in 0.18s ease-out;
+}
+
+.cg-box-toast {
+  width: auto;
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+.cg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 14px 16px 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cg-box-toast .cg-head {
+  display: none;
+}
+
+.cg-title {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.cg-close {
+  width: 28px;
+  height: 28px;
+  margin: 0 -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8a919f;
+  font-size: 22px;
+  line-height: 28px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.cg-close:hover {
+  background: #f1f2f5;
+  color: #1f2329;
+}
+
+.cg-body {
+  margin: 0;
+  padding: 6px 16px 10px;
+}
+
+.cg-box-toast .cg-body {
+  display: flex;
+  align-items: center;
+  padding: 11px 12px 6px 18px;
+}
+
+.cg-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 16px 16px;
+}
+
+.cg-box-toast .cg-foot {
+  justify-content: center;
+  padding: 0 12px 8px;
+}
+
+.cg-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cg-status {
+  margin: 0;
+  padding: 0 0 0 10px;
+  font-size: inherit;
+  color: inherit;
+}
+
+.cg-spin {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 2px solid #c9ced6;
+  border-top-color: #2f6fed;
+  border-radius: 50%;
+  animation: cg-rotate 0.8s linear infinite;
+}
+
+.cg-tip {
+  margin: 0 0 8px;
+  color: #5c6370;
+}
+
+.cg-notice {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #8a5a00;
+  font-size: 13px;
+}
+
+.cg-error {
+  margin: 0;
+  color: #c0392b;
+  word-break: break-word;
+}
+
+.cg-img {
+  display: block;
+  height: 56px;
+  max-width: 100%;
+  margin: 4px auto 10px;
+  border: 1px solid #e3e6eb;
+  border-radius: 8px;
+  background: #fbfbf8;
+  cursor: pointer;
+}
+
+.cg-input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 0 0 8px;
+  padding: 0 12px;
+  border: 1px solid #d5d9e0;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2329;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 38px;
+  box-sizing: border-box;
+}
+
+.cg-input:focus {
+  outline: none;
+  border-color: #2f6fed;
+  box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.15);
+}
+
+.cg-msg {
+  min-height: 0;
+  margin: 0;
+  font-size: 13px;
+  color: #5c6370;
+}
+
+.cg-msg:empty {
+  display: none;
+}
+
+.cg-msg-error {
+  color: #c0392b;
+}
+
+.cg-cf {
+  min-height: 65px;
+  margin: 0 0 8px;
+}
+
+.cg-btn {
+  height: 34px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid #d5d9e0;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2329;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 32px;
+  cursor: pointer;
+}
+
+.cg-btn:hover {
+  background: #f5f6f8;
+}
+
+.cg-btn-primary {
+  border-color: #2f6fed;
+  background: #2f6fed;
+  color: #fff;
+}
+
+.cg-btn-primary:hover {
+  background: #2a63d6;
+}
+
+.cg-btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 26px;
+}
+
+.cg-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2f6fed;
+  font-family: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@keyframes cg-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cg-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cg-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .cg-root {
+    color: #e6e8eb;
+  }
+  .cg-box {
+    background: #1f2329;
+  }
+  .cg-close {
+    color: #8a919f;
+  }
+  .cg-close:hover {
+    background: #2b3038;
+    color: #e6e8eb;
+  }
+  .cg-tip,
+  .cg-msg {
+    color: #a6adb8;
+  }
+  .cg-notice {
+    background: #3a2f14;
+    color: #f0c674;
+  }
+  .cg-msg-error,
+  .cg-error {
+    color: #ff786b;
+  }
+  .cg-input,
+  .cg-btn {
+    background: #16191e;
+    border-color: #3a404a;
+    color: #e6e8eb;
+  }
+  .cg-btn:hover {
+    background: #22262d;
+  }
+  .cg-btn-primary,
+  .cg-btn-primary:hover {
+    background: #2f6fed;
+    border-color: #2f6fed;
+    color: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-mask,
+  .cg-box {
+    animation: none;
+  }
+  .cg-spin {
+    animation-duration: 1.6s;
+  }
+}
