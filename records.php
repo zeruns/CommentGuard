@@ -75,7 +75,7 @@ require_once dirname(__DIR__) . '/../../admin/menu.php';
 .cg-admin-checks .cg-warn { color: #9a5b00; }
 .cg-admin-test { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px dashed #eceef1; }
 .cg-admin-test:first-child { border-top: 0; }
-.cg-admin-test .cg-result { color: #4b5563; font-size: 13px; }
+.cg-admin-test .cg-result { flex: 1 1 55%; min-width: 0; color: #4b5563; font-size: 13px; line-height: 1.7; }
 .cg-admin-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .cg-admin-filters select, .cg-admin-filters input { height: 30px; padding: 0 8px; border: 1px solid #d5d9e0; border-radius: 4px; background: #fff; }
 .cg-ip { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }

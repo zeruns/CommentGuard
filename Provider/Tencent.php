@@ -101,19 +101,34 @@ class CommentGuard_Provider_Tencent
         if (!CommentGuard_Config::hasKeys($cfg, self::NAME)) {
             return ['ok' => false, 'message' => '腾讯云验证码的密钥没有填全：CaptchaAppId、AppSecretKey、SecretId、SecretKey 都要填。'];
         }
-        $r = self::call('commentguard-selftest-invalid-ticket', 'cg', CommentGuard_Util::clientIp(), $cfg);
+        return self::judge(self::call('commentguard-selftest-invalid-ticket', 'cg', CommentGuard_Util::clientIp(), $cfg));
+    }
+
+    /** 腾讯云在“账号没有套餐包或已欠费”时也返回 UnauthorizedOperation.Unauthorized，只能从消息文字上认 */
+    public static function isNoPackage(array $r): bool
+    {
+        return (bool)preg_match('/套餐|欠费|arrears|overdue|no\s*valid\s*package/i',
+            (string)($r['detail'] ?? '') . ' ' . (string)($r['code'] ?? ''));
+    }
+
+    /** 把一次自检调用的结果翻译成给站长看的提示 */
+    public static function judge(array $r): array
+    {
         switch ($r['state']) {
             case 'fail':
             case 'expired':
             case 'replay':
                 if (in_array((int)$r['code'], [10, 16, 100], true)) {
-                    return ['ok' => false, 'message' => '请求被接口拒绝，请检查 CaptchaAppId、AppSecretKey 以及验证码 2.0 是否已开通。', 'detail' => $r['detail']];
+                    return ['ok' => false, 'message' => '腾讯云没有认出 CaptchaAppId / AppSecretKey：请对照验证码控制台里这个应用的 ID 和密钥，并确认开通的是“验证码 2.0”。', 'detail' => $r['detail']];
                 }
                 return ['ok' => true, 'message' => '密钥和签名有效：用一个无效票据测试，接口正确地判为不通过。', 'detail' => $r['detail']];
             case 'pass':
                 return ['ok' => false, 'message' => '请注意：无效的测试票据居然被判为通过，请检查 CaptchaAppId。', 'detail' => $r['detail']];
             case 'auth_error':
-                return ['ok' => false, 'message' => '腾讯云拒绝了这次调用。请检查 SecretId / SecretKey 是否正确，以及这个账号是否有验证码服务的权限。', 'detail' => $r['detail']];
+                if (self::isNoPackage($r)) {
+                    return ['ok' => false, 'message' => 'SecretId / SecretKey 是对的（签名已通过），但腾讯云提示这个账号没有可用的验证码套餐包或已欠费。新用户可以在验证码控制台领取免费体验包（2 万次、7 天），过期后需要购买套餐；处理完再点“测试”。在这之前腾讯云验证不会真正生效，评论会按“第三方验证接口出错时”的设置处理。', 'detail' => $r['detail']];
+                }
+                return ['ok' => false, 'message' => '腾讯云拒绝了这次调用：SecretId / SecretKey 可能不正确，或者这个子账号没有被授予验证码服务的权限。', 'detail' => $r['detail']];
             case 'bad_request':
                 return ['ok' => false, 'message' => '请求被接口拒绝，请检查 CaptchaAppId 是否为纯数字、验证码 2.0 是否已开通。', 'detail' => $r['detail']];
         }

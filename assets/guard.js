@@ -262,6 +262,10 @@
       job.view.close();
       job.view = null;
     }
+    // 腾讯云的验证窗口还开着（访客点了状态条上的取消或“改用备用验证”）时一并关掉
+    if (tc.job === job) {
+      destroyTencent();
+    }
     if (job.widget !== null && global.turnstile) {
       try {
         global.turnstile.remove(job.widget);
@@ -336,7 +340,8 @@
         start(retry.form, retry.submitter, retry.usedFallback, '');
       });
     }
-    if (cfg.fallback) {
+    if (cfg.fallback && !retry.usedFallback) {
+      // 已经在用备用方式时不再显示这个按钮
       button(view, TEXT.useFallback, false, function () {
         cancel(retry);
         start(retry.form, retry.submitter, true, '');
@@ -864,6 +869,7 @@
           } else {
             instance.show();
           }
+          status.textContent = TEXT.thirdParty;
         } catch (e) {
           ali.job = null;
           sdkFailed(job);
@@ -884,30 +890,56 @@
 
   var tc = { instance: null, job: null };
 
+  /**
+   * 腾讯的回调在“组件自己出错”时也会返回 ret=0，但带着 errorCode 和 trerror_ 开头的假票据
+   * （入口脚本加载失败、弹出超时、服务不可用等），所以不能只看 ret===0 和有没有 ticket。
+   */
+  function tcPassed(res) {
+    return !!(res && res.ret === 0 && res.ticket && !res.errorCode
+      && String(res.ticket).indexOf('trerror_') !== 0);
+  }
+
+  function destroyTencent() {
+    var instance = tc.instance;
+    tc.instance = null;
+    tc.job = null;
+    if (instance && typeof instance.destroy === 'function') {
+      try {
+        instance.destroy();
+      } catch (e) {
+        // 忽略
+      }
+    }
+  }
+
   function runTencent(job, status) {
     status.textContent = TEXT.loading;
     loadScript(TENCENT_SRC, function (ok) {
       if (job.done) {
         return;
       }
+      // TJCaptcha.js 执行完就会定义 window.TencentCaptcha（真正的界面脚本由它接着异步加载，show() 会等它）
       if (!ok || typeof global.TencentCaptcha !== 'function') {
         sdkFailed(job);
         return;
       }
       try {
         if (!tc.instance) {
-          tc.instance = new global.TencentCaptcha(parseInt((cfg.tc && cfg.tc.appId) || '0', 10), function (res) {
+          // appId 必须按字符串传：SDK 里是 typeof appId !== 'string' 就抛“构造参数不正确”
+          tc.instance = new global.TencentCaptcha(String((cfg.tc && cfg.tc.appId) || ''), function (res) {
             var current = tc.job;
             tc.job = null;
             if (!current || current.done) {
               return;
             }
-            if (res && res.ret === 0 && res.ticket) {
+            if (tcPassed(res)) {
               pass(current, 'tc:' + res.ticket + '|' + (res.randstr || ''));
             } else if (res && res.ret === 2) {
               cancel(current);    // 访客关掉了验证窗口
             } else {
-              showError(current, TEXT.sdkFail, true);
+              // 组件自身出错：有备用方式就换过去，否则提示重试
+              destroyTencent();
+              sdkFailed(current);
             }
           });
         }
@@ -915,7 +947,7 @@
         tc.instance.show();
         status.textContent = TEXT.thirdParty;
       } catch (e) {
-        tc.job = null;
+        destroyTencent();
         sdkFailed(job);
       }
     });
@@ -937,6 +969,13 @@
     var msg = make('div', 'cg-msg');
     view.body.appendChild(msg);
     button(view, TEXT.cancel, false, function () { cancel(job); });
+    if (cfg.fallback) {
+      // 组件出错（域名不对、网络不通）时不用让访客关掉对话框再重试，直接给一个出口
+      button(view, TEXT.useFallback, false, function () {
+        cancel(job);
+        start(job.form, job.submitter, true, '');
+      });
+    }
 
     loadScript(TURNSTILE_SRC, function (ok) {
       if (job.done) {

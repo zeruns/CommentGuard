@@ -84,7 +84,12 @@ class CommentGuard_Provider_Aliyun
         if (!CommentGuard_Config::hasKeys($cfg, self::NAME)) {
             return ['ok' => false, 'message' => '阿里云验证码的密钥没有填全：SceneId、prefix、AccessKeyId、AccessKey Secret 都要填。'];
         }
-        $r = self::call('commentguard-selftest-invalid-param', (string)$cfg['aliSceneId'], $cfg);
+        return self::judge(self::call('commentguard-selftest-invalid-param', (string)$cfg['aliSceneId'], $cfg));
+    }
+
+    /** 把一次自检调用的结果翻译成给站长看的提示 */
+    public static function judge(array $r): array
+    {
         switch ($r['state']) {
             case 'fail':
                 return ['ok' => true, 'message' => '密钥和签名有效：用一个无效凭证测试，接口正确地判为不通过。', 'detail' => $r['detail']];
@@ -93,7 +98,11 @@ class CommentGuard_Provider_Aliyun
             case 'pass':
                 return ['ok' => false, 'message' => '请注意：无效的测试凭证居然被判为通过，请检查 SceneId 是否正确。', 'detail' => $r['detail']];
             case 'auth_error':
-                return ['ok' => false, 'message' => '阿里云拒绝了这次调用。请检查 AccessKeyId / AccessKey Secret 是否正确，以及这个子账号是否有验证码服务的权限（需要 AliyunYundunAFSFullAccess）。', 'detail' => $r['detail']];
+                // 阿里云先验密钥再看权限：密钥不对报的是 InvalidAccessKeyId / IncompleteSignature，轮不到 NoPermission
+                if (preg_match('/NoPermission|RAMUserAccessDenied|Forbidden/i', (string)$r['code'])) {
+                    return ['ok' => false, 'message' => 'AccessKeyId / AccessKey Secret 是对的，但这个 RAM 用户没有调用验证码服务的权限：到 RAM 访问控制给这个用户添加系统策略 AliyunYundunAFSFullAccess（或者只授权 VerifyIntelligentCaptcha 的自定义策略），再点“测试”。', 'detail' => $r['detail']];
+                }
+                return ['ok' => false, 'message' => '阿里云拒绝了这次调用，请检查 AccessKeyId / AccessKey Secret 是否正确。', 'detail' => $r['detail']];
         }
         return ['ok' => false, 'message' => '连不上阿里云接口，请稍后重试；如果一直失败，请检查服务器到 captcha.cn-shanghai.aliyuncs.com 的网络。', 'detail' => $r['detail']];
     }
