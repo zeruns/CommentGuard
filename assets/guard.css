@@ -135,6 +135,22 @@
   color: #1f2329;
 }
 
+/* 小按钮和关闭按钮：视觉大小不变，可点击范围扩大到 44×44（手机上更容易点中） */
+.cg-btn-sm,
+.cg-close {
+  position: relative;
+}
+
+.cg-btn-sm::before,
+.cg-close::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  bottom: -8px;
+  left: -8px;
+}
+
 .cg-body {
   margin: 0;
   padding: 6px 16px 10px;

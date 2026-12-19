@@ -156,13 +156,49 @@ class CommentGuard_Util
         throw new Typecho_Exception($message);
     }
 
-    /** 截断文本用于日志 */
+    /**
+     * 一次性凭证占位（利用 cg_used 的主键保证并发下只有一个请求能占到位）。
+     * 返回 ok（占位成功）、used（已经被用过）、error（数据库出错）。
+     */
+    public static function claimOnce(string $scope, string $id, string $ip): string
+    {
+        $db = self::db();
+        $tok = hash('sha256', $scope . '|' . $id);
+        try {
+            $db->query($db->insert('table.cg_used')->rows([
+                'tok' => $tok,
+                'created' => time(),
+                'ip' => substr($ip, 0, 64)
+            ]));
+            return 'ok';
+        } catch (Throwable $e) {
+            try {
+                $row = $db->fetchRow($db->select('tok')->from('table.cg_used')->where('tok = ?', $tok));
+                if ($row) {
+                    return 'used';
+                }
+            } catch (Throwable $e2) {
+                // 忽略，按数据库出错处理
+            }
+            return 'error';
+        }
+    }
+
+    /** 截断文本用于日志（不是合法 UTF-8 时也不会触发 PHP 的弃用提示） */
     public static function clip($text, int $length = 200): string
     {
-        $text = trim(preg_replace('/\s+/u', ' ', (string)$text));
-        if (function_exists('mb_substr')) {
-            return mb_substr($text, 0, $length, 'UTF-8');
+        $text = (string)$text;
+        $clean = preg_replace('/\s+/u', ' ', $text);
+        if ($clean === null) {
+            $clean = preg_replace('/\s+/', ' ', $text);
         }
-        return substr($text, 0, $length);
+        $clean = trim((string)$clean);
+        if (function_exists('mb_substr')) {
+            $out = @mb_substr($clean, 0, $length, 'UTF-8');
+            if (is_string($out)) {
+                return $out;
+            }
+        }
+        return substr($clean, 0, $length);
     }
 }

@@ -18,6 +18,7 @@ class CommentGuard_Guard
         'expired' => '验证已过期，请重新提交。',
         'replay' => '这次的验证已经用过了，请重新提交。',
         'failed' => '人机验证没有通过，请重试。',
+        'wrong' => '算术题答案不对，请重新提交。',
         'honeypot' => '评论没有提交成功，请刷新页面后重试。',
         'toofast' => '操作太快了，请稍等几秒再提交评论。',
         'ratelimit' => '获取验证的次数太多，请 10 分钟后再试。',
@@ -89,6 +90,21 @@ class CommentGuard_Guard
             }
         }
         return false;
+    }
+
+    /** 设置里的条目是否全都是文章 cid（数字） */
+    public static function scopeIsCidOnly(array $cfg): bool
+    {
+        $items = self::scopeItems((string)$cfg['scope']);
+        if ($items === null || $items === []) {
+            return false;
+        }
+        foreach ($items as $item) {
+            if (!ctype_digit($item)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** 返回设置里的条目；没填返回 null（表示全部生效） */
@@ -171,9 +187,6 @@ class CommentGuard_Guard
                     break;
                 case 'math':
                     $r = CommentGuard_Provider_Math::verify($payload, CommentGuard_Config::key('math'), $ip);
-                    if ($r['ok']) {
-                        CommentGuard_Provider_Math::consume($payload);
-                    }
                     break;
                 case 'aliyun':
                     $r = CommentGuard_Provider_Aliyun::verify($payload, $cfg, $ip);
@@ -183,10 +196,8 @@ class CommentGuard_Guard
                     $r = CommentGuard_Provider_Tencent::verify($parts[0], $parts[1] ?? '', $cfg, $ip);
                     break;
                 default:
-                    $hosts = array_values(array_filter([
-                        CommentGuard_Util::siteHost(), CommentGuard_Util::requestHost()
-                    ]));
-                    $r = CommentGuard_Provider_Turnstile::verify($payload, $cfg, $ip, $hosts);
+                    // 只认站点地址里的主机名：请求头里的 Host 可以伪造
+                    $r = CommentGuard_Provider_Turnstile::verify($payload, $cfg, $ip, [CommentGuard_Util::siteHost()]);
             }
         } catch (Throwable $e) {
             $r = ['ok' => false, 'reason' => 'unsupported', 'detail' => '核对时出错：' . CommentGuard_Util::clip($e->getMessage(), 120)];

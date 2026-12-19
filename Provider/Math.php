@@ -189,9 +189,6 @@ class CommentGuard_Provider_Math
         }
         if (!hash_equals((string)$row['ans'], self::answerHash($key, $id, (int)$answer))) {
             $tries++;
-            CommentGuard_Log::add($ip, self::NAME, CommentGuard_Log::RESULT_REJECT, 'wrong', [
-                'detail' => '第 ' . $tries . ' 次答错'
-            ]);
             try {
                 if ($tries >= self::MAX_TRIES) {
                     $db->query($db->delete('table.cg_math')->where('id = ?', $id));
@@ -201,8 +198,18 @@ class CommentGuard_Provider_Math
             } catch (Throwable $e) {
                 // 忽略
             }
-            return ['ok' => false, 'reason' => 'failed', 'detail' => '答案不对'];
+            // 记录由调用方（判定流程）统一写入，这里不再重复写一条
+            return ['ok' => false, 'reason' => 'wrong', 'detail' => '答案不对'];
         }
+        // 一次性：并发提交同一份答案时，只有占位成功的那个请求算通过
+        $claim = CommentGuard_Util::claimOnce('math', $id, $ip);
+        if ($claim === 'used') {
+            return ['ok' => false, 'reason' => 'replay', 'detail' => '这道题已经被用过了'];
+        }
+        if ($claim === 'error') {
+            return ['ok' => false, 'reason' => 'unsupported', 'detail' => '记录一次性使用失败（数据表可能不存在）'];
+        }
+        self::consume($payload);
         return ['ok' => true, 'reason' => 'verified', 'detail' => '算术题通过'];
     }
 

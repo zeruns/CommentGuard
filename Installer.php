@@ -31,18 +31,22 @@ class CommentGuard_Installer
             }
         }
 
+        $ipIndex = $mysql ? ', KEY idx_ip (ip)' : '';
         $created = [];
-        foreach (self::schemas($prefix, $index, $tail) as $table => $sql) {
+        foreach (self::schemas($prefix, $index, $tail, $ipIndex) as $table => $sql) {
             $exists = self::tableExists($db, $table);
             $db->query($sql);
             if (!$exists) {
                 $created[] = $table;
             }
         }
+        if ($mysql) {
+            self::ensureIpIndex($db, $prefix);
+        }
         return $created;
     }
 
-    public static function schemas(string $prefix, string $index, string $tail): array
+    public static function schemas(string $prefix, string $index, string $tail, string $ipIndex = ''): array
     {
         return [
             $prefix . 'cg_used' => "CREATE TABLE IF NOT EXISTS {$prefix}cg_used (
@@ -58,7 +62,7 @@ class CommentGuard_Installer
                 ip VARCHAR(64) NOT NULL DEFAULT '',
                 created BIGINT NOT NULL DEFAULT 0,
                 tries INT NOT NULL DEFAULT 0,
-                PRIMARY KEY (id){$index}
+                PRIMARY KEY (id){$index}{$ipIndex}
             ){$tail}",
 
             $prefix . 'cg_log' => "CREATE TABLE IF NOT EXISTS {$prefix}cg_log (
@@ -71,9 +75,31 @@ class CommentGuard_Installer
                 cid INT NOT NULL DEFAULT 0,
                 author VARCHAR(64) NOT NULL DEFAULT '',
                 detail VARCHAR(255) NOT NULL DEFAULT '',
-                PRIMARY KEY (id){$index}
+                PRIMARY KEY (id){$index}{$ipIndex}
             ){$tail}"
         ];
+    }
+
+    /** 老版本建的表没有 ip 索引：启用插件时顺手补上（只处理 MySQL） */
+    private static function ensureIpIndex($db, string $prefix): void
+    {
+        foreach (['cg_math', 'cg_log'] as $name) {
+            $table = $prefix . $name;
+            try {
+                $has = false;
+                foreach ((array)$db->fetchAll('SHOW INDEX FROM `' . $table . '`') as $row) {
+                    if ((string)($row['Key_name'] ?? '') === 'idx_ip') {
+                        $has = true;
+                        break;
+                    }
+                }
+                if (!$has) {
+                    $db->query('ALTER TABLE `' . $table . '` ADD KEY idx_ip (ip)');
+                }
+            } catch (Throwable $e) {
+                // 补索引失败不影响插件使用
+            }
+        }
     }
 
     private static function commentsCollation($db, string $table): string
@@ -109,30 +135,5 @@ class CommentGuard_Installer
             }
         }
         return $missing;
-    }
-
-    /** 清空全部数据（保留表结构） */
-    public static function clearData($db): void
-    {
-        foreach (self::TABLES as $t) {
-            if (self::tableExists($db, (string)$db->getPrefix() . $t)) {
-                $db->query($db->delete('table.' . $t));
-            }
-        }
-    }
-
-    /** 删除数据表（卸载用）。返回删掉的表。 */
-    public static function dropAll($db): array
-    {
-        $prefix = (string)$db->getPrefix();
-        $dropped = [];
-        foreach (self::TABLES as $t) {
-            if (!self::tableExists($db, $prefix . $t)) {
-                continue;
-            }
-            $db->query('DROP TABLE IF EXISTS ' . $prefix . $t);
-            $dropped[] = $prefix . $t;
-        }
-        return $dropped;
     }
 }

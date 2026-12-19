@@ -44,7 +44,7 @@ Proof of work is invisible: the visitor only sees a short "Verifying…" toast, 
 | Built-in · Proof of work | Nothing (invisible) | Nothing | The browser solves a SHA-256 puzzle; the server verifies it with a single hash |
 | Built-in · Arithmetic image | Type the result of a simple sum | PHP GD extension | Each puzzle is valid for 5 minutes, at most 3 attempts, rate-limited per IP |
 | [Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) Captcha 2.0 | Slider or invisible | SceneId, prefix, a RAM user's AccessKey | Pay-as-you-go |
-| [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha | Slider or icon selection | CaptchaAppId, AppSecretKey, SecretId/SecretKey | Requires a package |
+| [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha | Slider or icon selection | CaptchaAppId, AppSecretKey, SecretId/SecretKey | Requires a package (or postpaid enabled) |
 | Cloudflare Turnstile | Checkbox or invisible | Site Key, Secret Key | The free tier does not cover mainland China |
 
 The default is **built-in proof of work**, and comments **without a token are rejected** by default.
@@ -54,7 +54,7 @@ The default is **built-in proof of work**, and comments **without a token are re
 - **Single-use tokens**: each puzzle can be used once; replays are rejected and logged
 - **Honeypot + minimum dwell time**: a hidden input that only bots fill in, and a minimum time between page load and submit
 - **Fallback method**: pair a third-party captcha with a built-in one; it takes over automatically when the widget fails to load or the server API errors out
-- **Observe before enforcing**: in "log only" mode nothing is verified on the front end, it only records what would have been blocked
+- **Observe before enforcing**: in "log only" mode the front end still runs verification but comments are never blocked; it only records what would have been blocked
 - **Logs**: view IP, method, result and reason for every entry in the admin panel, with 7-day statistics, filters and a "clear" button
 - **Key self-test**: one click in the admin panel calls the real API with an invalid token and tells you whether the keys are right and what is missing
 - **Scoped rollout**: limit the plugin to specific posts or paths
@@ -92,7 +92,7 @@ Copy the new version over `usr/plugins/CommentGuard` (do not delete the old dire
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| Mode | Enforce | In "log only" mode no script is loaded on the front end; it only writes log entries |
+| Mode | Enforce | In "log only" mode verification still runs but comments are never blocked; it only writes log entries |
 | Verification method | Built-in · proof of work | One of the five |
 | Fallback method | None | Proof of work or arithmetic image; only used when the primary method fails |
 | Comments without a token | Reject | Scripts that submit without JavaScript carry no token |
@@ -118,7 +118,7 @@ Copy the new version over `usr/plugins/CommentGuard` (do not delete the old dire
 
 [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha sign-up: [https://cloud.tencent.com/act/cps/redirect?redirect=10717&cps_key=69aab81d20a9e10e5ad56107d5303535](https://cloud.tencent.com/act/cps/redirect?redirect=10717&cps_key=69aab81d20a9e10e5ad56107d5303535)
 
-- **[Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha is billed by packages**: new users can claim a free trial package in the console and need to buy one afterwards. Without a valid package the API reports "no valid package / account in arrears" and verification does not actually take effect
+- **[Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) Captcha billing**: billed per client-side verification. New users can claim a free trial package in the console (20,000 verifications, 7 days). Postpaid pay-as-you-go (CNY 0.005 per verification, settled daily) cannot be enabled on its own: purchasing a package with a positive account balance enables postpaid automatically (it keeps working after the package runs out or expires), or you can open a ticket to enable postpaid. Without a valid package or postpaid the API reports "no valid package / account in arrears" and verification does not actually take effect
 - Use keys from a **sub-account limited to captcha permissions**, never the root account
 
 After entering the keys, click "Test" under **Manage → Comment Protection → key self-test**: it calls the real API once with an **invalid token**. If the provider rejects the invalid token, the keys and the signature are correct, and this step costs nothing.
@@ -157,14 +157,14 @@ Only the public comment form is affected; admin replies, imports and other entry
 | The page keeps spinning after clicking Submit and nothing can be clicked | Version 1.0.2 and earlier: after the fallback method was removed in the admin panel, a page cached before that change kept switching verification over and over. Upgrade to 1.0.3 and purge the full-page cache |
 | Comments rejected right after activating, deactivating or changing settings | The full-page cache still serves the old page (without the script). Purge it: with BT panel "Site Acceleration" you must restart nginx (reload is not enough); clear memcached for TpCache; refresh the CDN in its console; visitors press Ctrl+F5 |
 | "The verification component is unavailable, switching to the fallback method" | The primary widget failed to load or reported an error (no [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) package, network blocked, app ID or domain mismatch, …). Click "Test" under Manage → Comment Protection and follow the hint |
-| Key self-test fails | Follow the hint: [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) "no package" → claim the trial or buy one; [Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) "no permission" → grant `AliyunYundunAFSFullAccess` to the RAM user; Turnstile may be unreachable from servers in mainland China, retry later |
+| Key self-test fails | Follow the hint: [Tencent Cloud](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=69aab81d20a9e10e5ad56107d5303535) "no package" → claim the trial, buy a package (postpaid is enabled automatically when the account has a positive balance) or open a ticket for postpaid; [Aliyun](https://www.aliyun.com/minisite/goods?userCode=jdjc69nf) "no permission" → grant `AliyunYundunAFSFullAccess` to the RAM user; Turnstile may be unreachable from servers in mainland China, retry later |
 | With Turnstile some visitors land in the fallback method | Mainland China routes to Cloudflare are unreliable; this is expected. If your audience is mainly in China, use a built-in or domestic method |
 | Arithmetic image shows boxes | PHP has no GD or the font file is unreadable; switch to proof of work, or install GD / FreeType |
 | Verification is slow on phones | Lower the proof-of-work difficulty to "Low", or use the arithmetic image |
 | "Too many verification requests" while testing | Arithmetic puzzles are rate-limited per IP (at most 6 puzzles per 10 minutes, 5 wrong answers in 30 minutes pauses issuing); wait a while |
 | After deactivating, visitors see "Network error" | They still have the old page from before deactivation. The dialog has a "Submit anyway (unverified)" button; purge the full-page cache to clear it |
 
-For debugging, set the mode to "log only": it changes nothing on the front end and only writes log entries.
+For debugging, set the mode to "log only": visitors still complete verification and comments are still posted; the log just records what would have been blocked.
 
 ## Changelog
 

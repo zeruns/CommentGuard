@@ -61,9 +61,7 @@ class CommentGuard_Action extends Typecho_Widget implements Widget_Interface_Do
     private function prepare()
     {
         $ip = CommentGuard_Util::clientIp();
-        if ($this->cfg['mode'] !== 'enforce') {
-            $this->json(['ok' => true, 'skip' => true]);
-        }
+        // “只记录不拦截”模式前台也照常做验证，只是评论钩子里不拦，方便观察会不会误拦
         $url = (string)$this->request->get('action', '');
         $host = (string)parse_url($url, PHP_URL_HOST);
         if ($host !== '' && !CommentGuard_Util::isOwnHost($host)) {

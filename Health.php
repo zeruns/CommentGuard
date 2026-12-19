@@ -72,7 +72,7 @@ class CommentGuard_Health
         $items[] = [
             'ok' => true, 'warn' => $cfg['mode'] === 'monitor',
             'label' => '运行模式',
-            'note' => $cfg['mode'] === 'enforce' ? '拦截。' : '只记录不拦截：前台不会做验证，只是把每条评论“本来会不会被拦”记下来。'
+            'note' => $cfg['mode'] === 'enforce' ? '拦截。' : '只记录不拦截：前台照常做验证，但不拦评论，只记下每条评论“本来会不会被拦”。'
         ];
 
         return $items;

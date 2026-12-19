@@ -9,7 +9,7 @@
  * @author zeruns
  * @copyright 2026 zeruns
  * @license GNU General Public License v2.0 (see LICENSE)
- * @version 1.0.3
+ * @version 1.0.4
  * @since 1.2.0
  * @link https://blog.zeruns.com
  */
@@ -18,7 +18,7 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
 class CommentGuard_Plugin implements Typecho_Plugin_Interface
 {
-    const VERSION = '1.0.3';
+    const VERSION = '1.0.4';
     const NAME = 'CommentGuard';
     const ACTION = 'comment-guard';
     const PANEL = 'CommentGuard/records.php';
@@ -91,7 +91,7 @@ class CommentGuard_Plugin implements Typecho_Plugin_Interface
 
         $form->addInput(new Typecho_Widget_Helper_Form_Element_Radio('mode', [
             'enforce' => '拦截（验证不通过的评论不会入库）',
-            'monitor' => '只记录不拦截（观察期用，前台不加载任何脚本）'
+            'monitor' => '只记录不拦截（观察期用：照常验证但不拦评论，只记下会不会被拦）'
         ], $saved['mode'], '运行模式', '刚装上时建议先用“只记录不拦截”看几天记录，确认没有误拦再切换成拦截。'));
 
         $form->addInput(new Typecho_Widget_Helper_Form_Element_Radio('provider', [
@@ -135,8 +135,8 @@ class CommentGuard_Plugin implements Typecho_Plugin_Interface
         $form->addInput(new Typecho_Widget_Helper_Form_Element_Radio('blockTrackback', [
             '0' => '不拦截（保持现状）',
             '1' => '全部拦截'
-        ], $saved['blockTrackback'], '引用通知（trackback / pingback）', '引用通知是另一个不需要验证的写入入口。'
-            . '博客现在没有需要接收引用通知的场景，可以打开这项把它们全部拦掉。'));
+        ], $saved['blockTrackback'], '引用通知（trackback / pingback）', '引用通知是另一个不需要验证的写入入口，'
+            . '打开后 trackback / pingback 会被全部拒绝。'));
 
         $form->addInput(new Typecho_Widget_Helper_Form_Element_Text('logMax', null, $saved['logMax'], '保留记录条数',
             '防护记录最多保留的条数（100 到 50000），超过后自动删掉最早的。'));
@@ -271,20 +271,29 @@ class CommentGuard_Plugin implements Typecho_Plugin_Interface
     {
         try {
             $cfg = CommentGuard_Config::load();
-            if ($cfg['mode'] !== 'enforce') {
-                return;
-            }
             if (is_object($archive) && method_exists($archive, 'is') && $archive->is('feed')) {
                 return;
             }
             if ($cfg['skipLoggedIn'] === '1' && CommentGuard_Guard::isLoggedIn()) {
                 return;
             }
+            // 只按 cid 限定了范围时，不在范围内的文章/页面不必加载脚本
+            if (CommentGuard_Guard::scopeIsCidOnly($cfg)) {
+                $cid = 0;
+                if (is_object($archive) && method_exists($archive, 'is') && $archive->is('single')) {
+                    $cid = (int)($archive->cid ?? 0);
+                }
+                if (!CommentGuard_Guard::inScope($cfg, $cid, '')) {
+                    return;
+                }
+            }
             $base = rtrim((string)Helper::options()->pluginUrl, '/') . '/' . self::NAME . '/assets';
             $conf = self::publicConfig($cfg);
-            echo '<script type="application/json" id="cg-config">'
-                . json_encode($conf, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP)
-                . '</script>' . "\n";
+            $json = json_encode($conf, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
+            if ($json === false) {
+                return;
+            }
+            echo '<script type="application/json" id="cg-config">' . $json . '</script>' . "\n";
             echo '<link rel="stylesheet" href="' . htmlspecialchars($base . '/guard.css?v=' . self::VERSION, ENT_QUOTES, 'UTF-8') . '">' . "\n";
             echo '<script src="' . htmlspecialchars($base . '/guard.js?v=' . self::VERSION, ENT_QUOTES, 'UTF-8') . '" defer></script>' . "\n";
         } catch (Throwable $e) {
@@ -325,8 +334,7 @@ class CommentGuard_Plugin implements Typecho_Plugin_Interface
             'tc' => ['appId' => (string)$cfg['tcAppId']],
             'cf' => ['siteKey' => (string)$cfg['cfSiteKey']],
             'url' => [
-                'prepare' => $url . $delimiter . 'do=prepare',
-                'image' => $url . $delimiter . 'do=image&id='
+                'prepare' => $url . $delimiter . 'do=prepare'
             ],
             'text' => [
                 'title' => '安全验证',

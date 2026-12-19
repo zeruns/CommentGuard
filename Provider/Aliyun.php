@@ -45,6 +45,12 @@ class CommentGuard_Provider_Aliyun
         if (preg_match('/Signature|AccessKey|Forbidden|Unauthorized|NoPermission|SecurityToken|TimeStamp/i', $code)) {
             return ['state' => 'auth_error', 'detail' => $detail, 'code' => $code];
         }
+        // 参数不合法里，验证参数（CaptchaVerifyParam）被改动属于这一次凭证不可用，按不通过处理；
+        // 其他请求层面的错误（缺参数、场景配置不对等）仍按接口出错处理
+        if (preg_match('/^InvalidParameter/i', $code)
+            && preg_match('/CaptchaVerifyParam|VerifyParam|验证参数|verify\s*param/i', $message)) {
+            return ['state' => 'fail', 'detail' => $detail, 'code' => $code];
+        }
         if (!isset($data['Result']) || !is_array($data['Result'])) {
             return ['state' => 'bad_request', 'detail' => $detail, 'code' => $code];
         }

@@ -137,15 +137,45 @@
   // ---------- 外部脚本 ----------
 
   var scripts = {};
+
+  /** 丢掉某个脚本的加载状态，下次用到时会重新加载（脚本加载失败或内容不对时用） */
+  function resetScript(src) {
+    var st = scripts[src];
+    if (st && st.node && st.node.parentNode) {
+      st.node.parentNode.removeChild(st.node);
+    }
+    delete scripts[src];
+  }
+
   function loadScript(src, done) {
     var st = scripts[src];
+    if (st && st.state === 'ok') {
+      done(true);
+      return;
+    }
     if (!st) {
-      st = scripts[src] = { state: 'loading', queue: [] };
+      st = scripts[src] = { state: 'loading', queue: [], node: null, timer: null };
+      var settled = false;
       var settle = function (ok) {
-        if (st.state !== 'loading') {
+        if (settled) {
           return;
         }
+        settled = true;
+        if (st.timer) {
+          global.clearTimeout(st.timer);
+          st.timer = null;
+        }
         st.state = ok ? 'ok' : 'failed';
+        if (!ok) {
+          // 加载失败：清掉失败状态，访客点“重试”时能重新加载
+          if (st.node && st.node.parentNode) {
+            st.node.parentNode.removeChild(st.node);
+          }
+          st.node = null;
+          if (scripts[src] === st) {
+            delete scripts[src];
+          }
+        }
         var queue = st.queue;
         st.queue = [];
         for (var i = 0; i < queue.length; i++) {
@@ -157,16 +187,11 @@
       node.async = true;
       node.onload = function () { settle(true); };
       node.onerror = function () { settle(false); };
-      global.setTimeout(function () { settle(false); }, 15000);
+      st.node = node;
+      st.timer = global.setTimeout(function () { settle(false); }, 15000);
       (document.head || document.getElementsByTagName('head')[0] || document.documentElement).appendChild(node);
     }
-    if (st.state === 'ok') {
-      done(true);
-    } else if (st.state === 'failed') {
-      done(false);
-    } else {
-      st.queue.push(done);
-    }
+    st.queue.push(done);
   }
 
   // ---------- 面板 ----------
@@ -424,6 +449,7 @@
     job.view = view;
     view.body.appendChild(make('div', 'cg-spin'));
     var status = make('span', 'cg-status', TEXT.powRunning);
+    status.setAttribute('aria-live', 'polite');
     view.body.appendChild(status);
 
     var data = { action: formAction(form) };
@@ -478,6 +504,7 @@
     }
     var row = make('div', 'cg-row');
     var status = make('span', 'cg-status', TEXT.loading);
+    status.setAttribute('aria-live', 'polite');
     row.appendChild(status);
     var stop = make('button', 'cg-btn cg-btn-sm', TEXT.cancel);
     stop.type = 'button';
@@ -575,7 +602,7 @@
    * 固定部分恰好 64 字节，所以先把它算成一个中间状态，之后每试一个 k 只需一次压缩。
    * 分片执行，不卡住页面。
    */
-  function solvePow(challenge, onDone) {
+  function solvePow(challenge, onDone, cancelled) {
     var fixed = String(challenge.n) + '|' + String(challenge.e) + '|' + String(challenge.s) + '|';
     var zeros = parseInt(challenge.b, 10) | 0;
     if (fixed.length > 64 || zeros < 1 || zeros > 8) {
@@ -604,6 +631,9 @@
     var deadline = Date.now() + 30000;
 
     function chunk() {
+      if (cancelled && cancelled()) {
+        return;
+      }
       var hit = -1;
       var round = 0;
       var a, b, c, d, e, f, g, h, v, t1, t2;
@@ -667,6 +697,10 @@
       showError(job, TEXT.serverFail, true);
       return;
     }
+    if (job.view) {
+      var stop = button(job.view, TEXT.cancel, false, function () { cancel(job); });
+      stop.className = 'cg-btn cg-btn-sm';
+    }
     var slow = global.setTimeout(function () {
       if (!job.done && status) {
         status.textContent = TEXT.powSlow;
@@ -678,7 +712,8 @@
         return;
       }
       if (err) {
-        if (cfg.fallback) {
+        // 运气不好、设备太慢算不出来：还有备用方式就换过去，否则明确提示是验证超时
+        if (cfg.fallback && !job.usedFallback) {
           sdkFailed(job);
         } else {
           showError(job, TEXT.powTimeout || TEXT.serverFail, true);
@@ -689,7 +724,7 @@
         n: challenge.n, e: challenge.e, b: challenge.b, s: challenge.s, k: counter
       }));
       pass(job, 'pow:' + token);
-    });
+    }, function () { return job.done; });
   }
 
   // ---------- 自建：算术图片 ----------
@@ -744,7 +779,8 @@
         return;
       }
       clear(msg);
-      fetchChallenge(job, false, function (item) {
+      // 算术图片本身是备用方式时，换题也要继续要备用方式
+      fetchChallenge(job, !!job.usedFallback, function (item) {
         draw(item);
       });
     }
@@ -800,7 +836,7 @@
         // 这道题不能再用（答错太多次或过期）：换一道
         msg.className = 'cg-msg cg-msg-error';
         msg.textContent = TEXT.mathExpired;
-        fetchChallenge(job, false, function (item) {
+        fetchChallenge(job, !!job.usedFallback, function (item) {
           draw(item);
         });
       });
@@ -814,7 +850,13 @@
   var ali = { state: 'none', instance: null, job: null, readyAt: 0 };
 
   function initAliyun() {
-    if (ali.state !== 'none') {
+    if (ali.state === 'loading' || ali.state === 'ready') {
+      return;
+    }
+    if (ali.state === 'failed' && ali.instance) {
+      // 上次只是等待实例超时，实例其实已经拿到了
+      ali.state = 'ready';
+      ali.readyAt = Date.now();
       return;
     }
     ali.state = 'loading';
@@ -836,6 +878,9 @@
     }
     loadScript(ALIYUN_SRC, function (ok) {
       if (!ok || typeof global.initAliyunCaptcha !== 'function') {
+        if (ok) {
+          resetScript(ALIYUN_SRC);
+        }
         ali.state = 'failed';
         return;
       }
@@ -967,6 +1012,9 @@
       }
       // TJCaptcha.js 执行完就会定义 window.TencentCaptcha（真正的界面脚本由它接着异步加载，show() 会等它）
       if (!ok || typeof global.TencentCaptcha !== 'function') {
+        if (ok) {
+          resetScript(TENCENT_SRC);
+        }
         sdkFailed(job);
         return;
       }
@@ -1029,6 +1077,9 @@
         return;
       }
       if (!ok || !global.turnstile || typeof global.turnstile.render !== 'function') {
+        if (ok) {
+          resetScript(TURNSTILE_SRC);
+        }
         sdkFailed(job);
         return;
       }

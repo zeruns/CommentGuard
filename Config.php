@@ -157,7 +157,11 @@ class CommentGuard_Config
     private static function store(string $name, array $cfg): void
     {
         $db = Typecho_Db::get();
-        $value = json_encode($cfg, JSON_UNESCAPED_UNICODE);
+        $value = json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($value === false) {
+            // 编码失败就保留原来的设置，不写入空值
+            return;
+        }
         $row = $db->fetchRow($db->select('name', 'user')->from('table.options')->where('name = ?', $name));
         if ($row) {
             $db->query($db->update('table.options')->rows(['value' => $value])
@@ -224,13 +228,5 @@ class CommentGuard_Config
     public static function key(string $purpose): string
     {
         return hash_hmac('sha256', 'CommentGuard|' . $purpose, self::secret(), true);
-    }
-
-    /** 清空全部设置和密钥（“恢复默认设置”用） */
-    public static function reset(): void
-    {
-        $db = Typecho_Db::get();
-        $db->query($db->delete('table.options')->where('name = ?', self::OPTION));
-        $db->query($db->delete('table.options')->where('name = ?', self::OPTION_SECRET));
     }
 }

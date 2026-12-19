@@ -48,9 +48,15 @@ class CommentGuard_Provider_Tencent
 
         if (isset($response['Error']) && is_array($response['Error'])) {
             $code = (string)($response['Error']['Code'] ?? '');
-            $detail = 'HTTP ' . $res['status'] . '，' . $code . '，' . CommentGuard_Util::clip((string)($response['Error']['Message'] ?? ''), 120);
+            $errMsg = (string)($response['Error']['Message'] ?? '');
+            $detail = 'HTTP ' . $res['status'] . '，' . $code . '，' . CommentGuard_Util::clip($errMsg, 120);
             if (strpos($code, 'AuthFailure') === 0 || strpos($code, 'UnauthorizedOperation') !== false) {
                 return ['state' => 'auth_error', 'detail' => $detail, 'code' => $code];
+            }
+            // 票据 / Randstr 这类入参被判为不合法：是这一次凭证的问题，按不通过处理
+            if (preg_match('/^InvalidParameter/i', $code)
+                && preg_match('/Ticket|Randstr|Captcha/i', $errMsg . ' ' . $code)) {
+                return ['state' => 'fail', 'detail' => $detail, 'code' => $code];
             }
             return ['state' => 'bad_request', 'detail' => $detail, 'code' => $code];
         }
@@ -107,7 +113,7 @@ class CommentGuard_Provider_Tencent
     /** 腾讯云在“账号没有套餐包或已欠费”时也返回 UnauthorizedOperation.Unauthorized，只能从消息文字上认 */
     public static function isNoPackage(array $r): bool
     {
-        return (bool)preg_match('/套餐|欠费|arrears|overdue|no\s*valid\s*package/i',
+        return (bool)preg_match('/套餐|欠费|未开通|arrears|overdue|no\s*valid\s*package/i',
             (string)($r['detail'] ?? '') . ' ' . (string)($r['code'] ?? ''));
     }
 
@@ -118,7 +124,7 @@ class CommentGuard_Provider_Tencent
             case 'fail':
             case 'expired':
             case 'replay':
-                if (in_array((int)$r['code'], [10, 16, 100], true)) {
+                if (in_array((int)$r['code'], [16, 100], true)) {
                     return ['ok' => false, 'message' => '腾讯云没有认出 CaptchaAppId / AppSecretKey：请对照验证码控制台里这个应用的 ID 和密钥，并确认开通的是“验证码 2.0”。', 'detail' => $r['detail']];
                 }
                 return ['ok' => true, 'message' => '密钥和签名有效：用一个无效票据测试，接口正确地判为不通过。', 'detail' => $r['detail']];
@@ -126,7 +132,10 @@ class CommentGuard_Provider_Tencent
                 return ['ok' => false, 'message' => '请注意：无效的测试票据居然被判为通过，请检查 CaptchaAppId。', 'detail' => $r['detail']];
             case 'auth_error':
                 if (self::isNoPackage($r)) {
-                    return ['ok' => false, 'message' => 'SecretId / SecretKey 是对的（签名已通过），但腾讯云提示这个账号没有可用的验证码套餐包或已欠费。新用户可以在验证码控制台领取免费体验包（2 万次、7 天），过期后需要购买套餐；处理完再点“测试”。在这之前腾讯云验证不会真正生效，评论会按“第三方验证接口出错时”的设置处理。', 'detail' => $r['detail']];
+                    return ['ok' => false, 'message' => 'SecretId / SecretKey 是对的（签名已通过），但腾讯云提示这个账号没有可用的验证码套餐包（或未开通验证码服务）。免费体验包是 2 万次、7 天；腾讯云验证码不能单独开通按量付费，可以购买套餐包（购买时账户有余额会自动开通后付费：0.005 元/次，按日结算，套餐包超量或过期后继续服务），也可以提交工单让客服开通后付费。处理完再点“测试”。在这之前腾讯云验证不会真正生效，评论会按“第三方验证接口出错时”的设置处理。', 'detail' => $r['detail']];
+                }
+                if (strpos((string)$r['code'], 'AuthFailure') === 0) {
+                    return ['ok' => false, 'message' => '腾讯云认为签名或 SecretId / SecretKey 不正确，请检查这对密钥是否属于同一个账号、是否已启用，然后重新填写再点“测试”。', 'detail' => $r['detail']];
                 }
                 return ['ok' => false, 'message' => '腾讯云拒绝了这次调用：SecretId / SecretKey 可能不正确，或者这个子账号没有被授予验证码服务的权限。', 'detail' => $r['detail']];
             case 'bad_request':
