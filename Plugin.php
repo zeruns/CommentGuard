@@ -9,7 +9,7 @@
  * @author zeruns
  * @copyright 2026 zeruns
  * @license GNU General Public License v2.0 (see LICENSE)
- * @version 1.0.4
+ * @version 1.0.5
  * @since 1.2.0
  * @link https://blog.zeruns.com
  */
@@ -18,7 +18,7 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
 class CommentGuard_Plugin implements Typecho_Plugin_Interface
 {
-    const VERSION = '1.0.4';
+    const VERSION = '1.0.5';
     const NAME = 'CommentGuard';
     const ACTION = 'comment-guard';
     const PANEL = 'CommentGuard/records.php';
